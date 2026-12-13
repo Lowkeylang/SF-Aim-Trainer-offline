@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1118" />
+    <meta
+      name="description"
+      content="Offline-first 3D FPS Aim Trainer PWA with Special Force K-Jump AI simulation, recoil & spread physics, and IndexedDB persistence."
+    />
+    <title>SF Aim Trainer — Offline 3D FPS Lab</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <!-- Main Menu Shell -->
+    <div id="menu-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icons/icon-192.png" alt="SF Aim Trainer Icon" class="brand-icon" />
+          <div>
+            <div class="brand-title">SF Aim Trainer</div>
+            <div class="brand-sub">OFFLINE-FIRST 3D TACTICAL RANGE &amp; K-JUMP LAB</div>
+          </div>
+        </div>
+        <div class="status-cluster">
+          <span id="net-status-pill" class="pill online">
+            <span class="pill-dot"></span>
+            <span id="net-status-text">Online</span>
+          </span>
+          <span id="sw-status-pill" class="pill">
+            <span class="pill-dot"></span>
+            <span id="sw-status-text">Checking Cache...</span>
+          </span>
+          <span id="pwa-mode-pill" class="pill hidden">
+            <span class="pill-dot"></span>
+            <span>Standalone App</span>
+          </span>
+          <button id="install-pwa-btn" class="btn btn-cyan hidden" type="button">
+            Install App
+          </button>
+        </div>
+      </header>
+
+      <div id="sw-update-banner" class="update-banner hidden">
+        <span>A newer offline version of SF Aim Trainer is cached and ready.</span>
+        <button id="apply-update-btn" class="btn btn-cyan" type="button">Reload to Update</button>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="tab-btn active" data-tab="play" type="button">Training Range</button>
+        <button class="tab-btn" data-tab="weapons" type="button">Weapon &amp; Recoil</button>
+        <button class="tab-btn" data-tab="sensitivity" type="button">Sensitivity &amp; Crosshair</button>
+        <button class="tab-btn" data-tab="presets" type="button">Custom Presets</button>
+        <button class="tab-btn" data-tab="stats" type="button">Stats &amp; History</button>
+        <button class="tab-btn" data-tab="backup" type="button">Offline &amp; Backup</button>
+      </nav>
+
+      <main class="main-content">
+        <!-- PLAY TAB -->
+        <section id="tab-play" class="tab-panel">
+          <div class="section-header">
+            <h2>Select Training Scenario</h2>
+            <span id="active-pb-badge" class="pill">Personal Best: --</span>
+          </div>
+
+          <div id="scenario-list" class="scenario-grid"></div>
+
+          <div class="launch-bar">
+            <div class="loadout-selectors">
+              <div class="field">
+                <label for="play-weapon-select">Rifle / Weapon</label>
+                <select id="play-weapon-select"></select>
+              </div>
+              <div class="field">
+                <label for="play-sens-select">Sensitivity Profile</label>
+                <select id="play-sens-select"></select>
+              </div>
+              <div class="field">
+                <label for="play-sens-slider">Mouse Sensitivity</label>
+                <div class="range-row">
+                  <input id="play-sens-slider" type="range" min="0.1" max="4.0" step="0.05" />
+                  <span id="play-sens-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="play-preset-select">Override With Custom Preset</label>
+                <select id="play-preset-select">
+                  <option value="">Use Scenario Defaults</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="play-dist-min">Enemy Near Distance (m)</label>
+                <div class="range-row">
+                  <input id="play-dist-min" type="range" min="5" max="40" step="1" />
+                  <span id="play-dist-min-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="play-dist-max">Enemy Far Distance (m)</label>
+                <div class="range-row">
+                  <input id="play-dist-max" type="range" min="5" max="42" step="1" />
+                  <span id="play-dist-max-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="play-bot-hp">Bot HP</label>
+                <div class="range-row">
+                  <input id="play-bot-hp" type="range" min="20" max="300" step="10" />
+                  <span id="play-bot-hp-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field" style="justify-content: flex-end; min-width: 150px">
+                <label class="checkbox-row" style="padding: 8px 0">
+                  <input id="play-unli-ammo" type="checkbox" /> Unlimited Ammo
+                </label>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="play-dist-reset-btn" class="btn" type="button" title="Reset Near/Far distance to scenario defaults">
+                Reset Range
+              </button>
+              <button id="start-training-btn" class="btn btn-primary btn-lg" type="button">
+                Enter 3D Range
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- WEAPON & RECOIL TAB -->
+        <section id="tab-weapons" class="tab-panel hidden">
+          <div class="section-header">
+            <h2>Weapon &amp; Recoil Lab</h2>
+            <div class="btn-row">
+              <select id="weapon-editor-select"></select>
+              <button id="new-weapon-btn" class="btn" type="button">+ Clone as Custom</button>
+              <button id="delete-weapon-btn" class="btn btn-danger hidden" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-grid">
+              <div class="field">
+                <label for="w-name">Profile Name</label>
+                <input id="w-name" type="text" />
+              </div>
+              <div class="field">
+                <label for="w-firemode">Fire Mode</label>
+                <select id="w-firemode">
+                  <option value="auto">Full Auto</option>
+                  <option value="semi">Semi-Auto</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="w-rpm">Fire Rate (RPM)</label>
+                <div class="range-row">
+                  <input id="w-rpm" type="range" min="120" max="1100" step="10" />
+                  <span id="w-rpm-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-mag">Magazine Size</label>
+                <div class="range-row">
+                  <input id="w-mag" type="range" min="5" max="60" step="1" />
+                  <span id="w-mag-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-dmg-body">Body Damage</label>
+                <div class="range-row">
+                  <input id="w-dmg-body" type="range" min="10" max="120" step="1" />
+                  <span id="w-dmg-body-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-dmg-head">Headshot Damage</label>
+                <div class="range-row">
+                  <input id="w-dmg-head" type="range" min="30" max="250" step="2" />
+                  <span id="w-dmg-head-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-recoil-v">Vertical Recoil (°)</label>
+                <div class="range-row">
+                  <input id="w-recoil-v" type="range" min="0" max="5" step="0.05" />
+                  <span id="w-recoil-v-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-recoil-h">Horizontal Recoil (°)</label>
+                <div class="range-row">
+                  <input id="w-recoil-h" type="range" min="0" max="3" step="0.05" />
+                  <span id="w-recoil-h-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-recoil-rec">Recoil Recovery</label>
+                <div class="range-row">
+                  <input id="w-recoil-rec" type="range" min="1" max="20" step="0.5" />
+                  <span id="w-recoil-rec-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-spread-base">Base Hip Spread (°)</label>
+                <div class="range-row">
+                  <input id="w-spread-base" type="range" min="0" max="1.5" step="0.02" />
+                  <span id="w-spread-base-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-spread-ads">ADS Spread (°)</label>
+                <div class="range-row">
+                  <input id="w-spread-ads" type="range" min="0" max="0.8" step="0.01" />
+                  <span id="w-spread-ads-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-spread-shot">Spread Bloom / Shot (°)</label>
+                <div class="range-row">
+                  <input id="w-spread-shot" type="range" min="0" max="0.8" step="0.02" />
+                  <span id="w-spread-shot-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-spread-max">Max Spread (°)</label>
+                <div class="range-row">
+                  <input id="w-spread-max" type="range" min="0.2" max="5" step="0.1" />
+                  <span id="w-spread-max-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="w-spread-move">Movement Inaccuracy (°)</label>
+                <div class="range-row">
+                  <input id="w-spread-move" type="range" min="0" max="3" step="0.05" />
+                  <span id="w-spread-move-val" class="range-val"></span>
+                </div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top: 14px">
+              <label class="checkbox-row">
+                <input id="w-unli-ammo" type="checkbox" /> Unlimited Ammo (No Reload Required)
+              </label>
+            </div>
+            <div class="btn-row" style="margin-top: 18px">
+              <button id="save-weapon-btn" class="btn btn-primary" type="button">
+                Save Weapon Profile
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SENSITIVITY & CROSSHAIR TAB -->
+        <section id="tab-sensitivity" class="tab-panel hidden">
+          <div class="section-header">
+            <h2>Sensitivity, FOV &amp; Crosshair</h2>
+            <div class="btn-row">
+              <select id="sens-editor-select"></select>
+              <button id="new-sens-btn" class="btn" type="button">+ Clone as Custom</button>
+              <button id="delete-sens-btn" class="btn btn-danger hidden" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="s-name">Config Name</label>
+                  <input id="s-name" type="text" />
+                </div>
+                <div class="field">
+                  <label for="s-sens">Mouse Sensitivity</label>
+                  <div class="range-row">
+                    <input id="s-sens" type="range" min="0.1" max="4.0" step="0.05" />
+                    <span id="s-sens-val" class="range-val"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-ads">ADS Multiplier</label>
+                  <div class="range-row">
+                    <input id="s-ads" type="range" min="0.2" max="1.5" step="0.02" />
+                    <span id="s-ads-val" class="range-val"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-fov">Field of View (FOV °)</label>
+                  <div class="range-row">
+                    <input id="s-fov" type="range" min="65" max="115" step="1" />
+                    <span id="s-fov-val" class="range-val"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-ch-style">Crosshair Style</label>
+                  <select id="s-ch-style">
+                    <option value="classic">Classic + Dot</option>
+                    <option value="cross">Open Cross</option>
+                    <option value="dot">Center Dot Only</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="s-ch-color">Crosshair Color</label>
+                  <input id="s-ch-color" type="color" value="#00ff9d" style="height: 36px; padding: 2px" />
+                </div>
+                <div class="field">
+                  <label for="s-ch-size">Crosshair Size (px)</label>
+                  <div class="range-row">
+                    <input id="s-ch-size" type="range" min="2" max="22" step="1" />
+                    <span id="s-ch-size-val" class="range-val"></span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="s-ch-gap">Crosshair Gap (px)</label>
+                  <div class="range-row">
+                    <input id="s-ch-gap" type="range" min="0" max="14" step="1" />
+                    <span id="s-ch-gap-val" class="range-val"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top: 14px">
+                <label class="checkbox-row">
+                  <input id="s-invert-y" type="checkbox" /> Invert Y-Axis
+                </label>
+                <label class="checkbox-row">
+                  <input id="s-ch-dot" type="checkbox" /> Center Dot
+                </label>
+                <label class="checkbox-row">
+                  <input id="s-ch-dynamic" type="checkbox" /> Dynamic Spread Expansion
+                </label>
+              </div>
+              <div class="btn-row" style="margin-top: 16px">
+                <button id="save-sens-btn" class="btn btn-primary" type="button">
+                  Save Sensitivity Config
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top: 0">Crosshair &amp; Audio Preferences</h3>
+              <div class="crosshair-preview-box">
+                <div id="crosshair-preview" class="crosshair preview"></div>
+              </div>
+              <div class="form-grid" style="margin-top: 16px">
+                <div class="field">
+                  <label for="pref-volume">Master SFX Volume</label>
+                  <div class="range-row">
+                    <input id="pref-volume" type="range" min="0" max="1" step="0.05" />
+                    <span id="pref-volume-val" class="range-val"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top: 12px">
+                <label class="checkbox-row">
+                  <input id="pref-muted" type="checkbox" /> Mute Audio
+                </label>
+                <label class="checkbox-row">
+                  <input id="pref-tracers" type="checkbox" /> Bullet Tracers
+                </label>
+                <label class="checkbox-row">
+                  <input id="pref-viewmodel" type="checkbox" /> 3D Rifle Viewmodel
+                </label>
+                <label class="checkbox-row">
+                  <input id="pref-fps" type="checkbox" /> Show FPS Counter
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOM PRESETS TAB -->
+        <section id="tab-presets" class="tab-panel hidden">
+          <div class="section-header">
+            <h2>Custom Training Presets</h2>
+            <div class="btn-row">
+              <select id="preset-editor-select"></select>
+              <button id="new-preset-btn" class="btn" type="button">+ New Preset</button>
+              <button id="delete-preset-btn" class="btn btn-danger hidden" type="button">Delete</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-grid">
+              <div class="field">
+                <label for="p-name">Preset Name</label>
+                <input id="p-name" type="text" />
+              </div>
+              <div class="field">
+                <label for="p-mode">Movement Simulation</label>
+                <select id="p-mode">
+                  <option value="kjump">K-Jump AI (Jump + Crouch Tuck + Air Strafe)</option>
+                  <option value="strafe">Strafe Tracking</option>
+                  <option value="rush">Multi-Depth Rush</option>
+                  <option value="static">Static Flick Targets</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="p-duration">Duration (sec)</label>
+                <div class="range-row">
+                  <input id="p-duration" type="range" min="15" max="180" step="5" />
+                  <span id="p-duration-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-targets">Active Soldiers</label>
+                <div class="range-row">
+                  <input id="p-targets" type="range" min="1" max="6" step="1" />
+                  <span id="p-targets-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-strafe">Strafe Speed (m/s)</label>
+                <div class="range-row">
+                  <input id="p-strafe" type="range" min="0" max="9" step="0.2" />
+                  <span id="p-strafe-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-kjump">K-Jump Intensity</label>
+                <div class="range-row">
+                  <input id="p-kjump" type="range" min="0" max="1" step="0.05" />
+                  <span id="p-kjump-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-jumpfreq">Jump Frequency (/s)</label>
+                <div class="range-row">
+                  <input id="p-jumpfreq" type="range" min="0" max="2.5" step="0.05" />
+                  <span id="p-jumpfreq-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-hp">Bot / Soldier HP</label>
+                <div class="range-row">
+                  <input id="p-hp" type="range" min="20" max="300" step="10" />
+                  <span id="p-hp-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-dist-min">Enemy Near Distance (m)</label>
+                <div class="range-row">
+                  <input id="p-dist-min" type="range" min="5" max="40" step="1" />
+                  <span id="p-dist-min-val" class="range-val"></span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="p-dist-max">Enemy Far Distance (m)</label>
+                <div class="range-row">
+                  <input id="p-dist-max" type="range" min="5" max="42" step="1" />
+                  <span id="p-dist-max-val" class="range-val"></span>
+                </div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top: 14px">
+              <label class="checkbox-row">
+                <input id="p-hsonly" type="checkbox" /> Headshot-Only Armor Mode
+              </label>
+            </div>
+            <div class="btn-row" style="margin-top: 16px">
+              <button id="save-preset-btn" class="btn btn-primary" type="button">Save Preset</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- STATS & HISTORY TAB -->
+        <section id="tab-stats" class="tab-panel hidden">
+          <div class="section-header">
+            <h2>Training Statistics, Personal Bests &amp; History</h2>
+            <button id="clear-history-btn" class="btn btn-danger" type="button">
+              Clear Training History
+            </button>
+          </div>
+
+          <div id="overall-stats-cards" class="stat-cards"></div>
+
+          <h3 style="margin: 18px 0 10px">Personal Best Records</h3>
+          <div class="table-wrap" style="margin-bottom: 22px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>Best Score</th>
+                  <th>Best Accuracy</th>
+                  <th>Best HS %</th>
+                  <th>Best KPM</th>
+                  <th>Fastest Reaction</th>
+                  <th>Attempts</th>
+                </tr>
+              </thead>
+              <tbody id="pb-table-body"></tbody>
+            </table>
+          </div>
+
+          <h3 style="margin: 18px 0 10px">Recent Training Sessions</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Scenario</th>
+                  <th>Weapon</th>
+                  <th>Score</th>
+                  <th>Accuracy</th>
+                  <th>HS %</th>
+                  <th>Kills</th>
+                  <th>Avg React</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- OFFLINE & BACKUP TAB -->
+        <section id="tab-backup" class="tab-panel hidden">
+          <div class="section-header">
+            <h2>Offline Storage, PWA Cache &amp; Local Backup</h2>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="margin-top: 0">Local Backup Export &amp; Import</h3>
+              <p class="scenario-desc">
+                All training history, personal records, weapon recoil profiles, sensitivity configs,
+                and presets are stored locally in IndexedDB. Export a JSON snapshot anytime or
+                restore from a local file without internet access.
+              </p>
+              <div class="btn-row" style="margin-top: 14px">
+                <button id="export-backup-btn" class="btn btn-primary" type="button">
+                  Export Backup (.json)
+                </button>
+                <label class="btn btn-cyan" for="import-backup-input">
+                  Import Backup (.json)
+                </label>
+                <input id="import-backup-input" type="file" accept="application/json,.json" class="hidden" />
+              </div>
+              <div style="margin-top: 12px">
+                <label class="checkbox-row">
+                  <input id="import-merge-checkbox" type="checkbox" />
+                  Merge with existing data (unchecked = replace all stores)
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top: 0">PWA &amp; Offline Diagnostics</h3>
+              <div id="pwa-diagnostics" class="scenario-desc mono" style="line-height: 1.7"></div>
+              <div class="btn-row" style="margin-top: 14px">
+                <button id="refresh-diag-btn" class="btn" type="button">Refresh Status</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- 3D Training Arena -->
+    <div id="arena-stage" class="hidden">
+      <canvas id="game-canvas"></canvas>
+
+      <div class="hud-top">
+        <div class="hud-metric">
+          <span>TIME</span>
+          <strong id="hud-time">60.0s</strong>
+        </div>
+        <div class="hud-metric">
+          <span>SCORE</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="hud-metric">
+          <span>KILLS</span>
+          <strong id="hud-kills">0</strong>
+        </div>
+        <div class="hud-metric">
+          <span>ACC</span>
+          <strong id="hud-acc">0.0%</strong>
+        </div>
+        <div class="hud-metric">
+          <span>HS %</span>
+          <strong id="hud-hs">0.0%</strong>
+        </div>
+        <div class="hud-metric">
+          <span>STREAK</span>
+          <strong id="hud-streak">0</strong>
+        </div>
+      </div>
+
+      <div id="hud-fps" class="hud-fps">60 FPS</div>
+      <div id="hud-crosshair" class="crosshair"></div>
+      <div id="hit-marker" class="hit-marker"></div>
+
+      <div class="hud-bottom">
+        <div class="hud-weapon-box">
+          <div id="hud-weapon-name" style="font-size: 0.78rem; color: var(--text-muted)">M4A1</div>
+          <div id="hud-ammo" class="hud-ammo">30 / 30</div>
+          <div id="hud-reload-status" style="font-size: 0.74rem; color: var(--amber); min-height: 16px"></div>
+        </div>
+        <div class="hud-controls-hint">
+          Click Range to Aim · LMB/F Fire · RMB ADS · R Reload · WASD Move · Hold SHIFT Auto K-Jump · ESC Pause
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <h2 style="margin-top: 0">Training Paused</h2>
+        <p class="scenario-desc">
+          Adjust active rifle recoil or mouse sensitivity on the fly, or end the session to review and save results.
+        </p>
+
+        <div class="form-grid" style="margin: 16px 0">
+          <div class="field">
+            <label for="pause-recoil-v">Vertical Recoil (°)</label>
+            <div class="range-row">
+              <input id="pause-recoil-v" type="range" min="0" max="5" step="0.05" />
+              <span id="pause-recoil-v-val" class="range-val"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pause-recoil-h">Horizontal Recoil (°)</label>
+            <div class="range-row">
+              <input id="pause-recoil-h" type="range" min="0" max="3" step="0.05" />
+              <span id="pause-recoil-h-val" class="range-val"></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pause-sens">Mouse Sensitivity</label>
+            <div class="range-row">
+              <input id="pause-sens" type="range" min="0.1" max="4.0" step="0.05" />
+              <span id="pause-sens-val" class="range-val"></span>
+            </div>
+          </div>
+          <div class="field" style="justify-content: flex-end">
+            <label class="checkbox-row" style="padding: 8px 0">
+              <input id="pause-unli-ammo" type="checkbox" /> Unlimited Ammo
+            </label>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="resume-btn" class="btn btn-primary" type="button">Resume Range</button>
+          <button id="save-pause-tweaks-btn" class="btn btn-cyan" type="button">
+            Save Recoil &amp; Sens to Profile
+          </button>
+          <button id="finish-early-btn" class="btn" type="button">End &amp; Review Session</button>
+          <button id="abort-session-btn" class="btn btn-danger" type="button">Exit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Overlay -->
+    <div id="results-overlay" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="section-header" style="margin-bottom: 10px">
+          <h2 style="margin: 0">Session Results</h2>
+          <span id="results-pb-tag" class="tag hidden">NEW PERSONAL BEST</span>
+        </div>
+        <div id="results-subtitle" class="scenario-desc" style="margin-bottom: 14px"></div>
+        <div id="results-stats-grid" class="stat-cards"></div>
+        <div id="results-save-status" class="pill" style="margin-bottom: 16px">
+          Not yet saved to Training History
+        </div>
+        <div class="btn-row">
+          <button id="save-session-btn" class="btn btn-primary" type="button">
+            Save Session to History
+          </button>
+          <button id="play-again-btn" class="btn btn-cyan" type="button">Play Again</button>
+          <button id="results-menu-btn" class="btn" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="./src/ui/app.js"></script>
+  </body>
+</html>
