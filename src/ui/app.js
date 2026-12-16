@@ -93,6 +93,8 @@ function getActiveScenarioConfig() {
   if (typeof state.prefs.botHpOverride === 'number' && state.prefs.botHpOverride > 0) {
     cfg.targetHp = state.prefs.botHpOverride;
   }
+  const stylePref = state.prefs.botStyle || 'auto';
+  cfg.botStyle = stylePref === 'auto' ? base.defaultBotStyle || 'sf' : stylePref;
   return cfg;
 }
 
@@ -232,6 +234,7 @@ function renderPlayView() {
   $('play-dist-max-val').textContent = `${activeCfg.maxDistance}m`;
   $('play-bot-hp').value = activeCfg.targetHp;
   $('play-bot-hp-val').textContent = `${activeCfg.targetHp} HP`;
+  $('play-bot-style').value = state.prefs.botStyle || 'auto';
   $('play-unli-ammo').checked = Boolean(state.prefs.infiniteAmmo);
 }
 
@@ -804,6 +807,9 @@ function wireUIEvents() {
     const hp = parseInt(e.target.value, 10);
     $('play-bot-hp-val').textContent = `${hp} HP`;
     state.prefs = savePrefs({ botHpOverride: hp });
+  });
+  $('play-bot-style').addEventListener('change', (e) => {
+    state.prefs = savePrefs({ botStyle: e.target.value });
   });
   $('play-dist-reset-btn').addEventListener('click', () => {
     state.prefs = savePrefs({ enemyDistanceOverride: null, botHpOverride: null });

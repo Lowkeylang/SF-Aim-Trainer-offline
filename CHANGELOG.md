@@ -1,5 +1,11 @@
 # CHANGELOG.md
 
+## [1.0.7] - 2026-12-16
+### Added
+- Added **CS:GO Counter-Strafe** scenario (`csgo_bots`) and `csgo` AI movement mode (`A-D counter-strafe peeks`, sharp `shot-stops`, and `tactical crouch-peeks`).
+- Added CS:GO **CT (Counter-Terrorist)** and **T (Terrorist)** 3D bot model styles in `src/engine/soldierTarget.js` plus a `Bot Model Style` selector (`Scenario Default`, `CS:GO Bots (CT & T)`, `CS:GO CT`, `CS:GO T`, `SF Tactical`) on the `Training Range` launch bar and in `Custom Presets`.
+- Bumped Service Worker cache to `sf-aim-trainer-v1.0.7`.
+
 ## [1.0.6] - 2026-12-14
 ### Added
 - Added a `Bot HP` slider (`20–300 HP`, step `10`) directly in the `Training Range` launch bar (persisted via `botHpOverride` in `localStorage` and cleared by `Reset Range` or scenario/preset switches), and expanded the `Custom Presets` `Bot / Soldier HP` range to `20–300`.

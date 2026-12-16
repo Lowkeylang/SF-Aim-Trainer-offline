@@ -7,6 +7,7 @@ const DEFAULT_PREFS = {
   activePresetId: '',
   enemyDistanceOverride: null,
   botHpOverride: null,
+  botStyle: 'auto',
   infiniteAmmo: false,
   masterVolume: 0.65,
   muted: false,

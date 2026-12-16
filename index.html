@@ -112,6 +112,16 @@
                   <span id="play-bot-hp-val" class="range-val"></span>
                 </div>
               </div>
+              <div class="field">
+                <label for="play-bot-style">Bot Model Style</label>
+                <select id="play-bot-style">
+                  <option value="auto">Scenario Default</option>
+                  <option value="csgo_mixed">CS:GO Bots (CT &amp; T)</option>
+                  <option value="csgo_ct">CS:GO Counter-Terrorist (CT)</option>
+                  <option value="csgo_t">CS:GO Terrorist (T)</option>
+                  <option value="sf">SF Tactical Soldier</option>
+                </select>
+              </div>
               <div class="field" style="justify-content: flex-end; min-width: 150px">
                 <label class="checkbox-row" style="padding: 8px 0">
                   <input id="play-unli-ammo" type="checkbox" /> Unlimited Ammo
@@ -388,6 +398,7 @@
                 <label for="p-mode">Movement Simulation</label>
                 <select id="p-mode">
                   <option value="kjump">K-Jump AI (Jump + Crouch Tuck + Air Strafe)</option>
+                  <option value="csgo">CS:GO Counter-Strafe &amp; Crouch Peek</option>
                   <option value="strafe">Strafe Tracking</option>
                   <option value="rush">Multi-Depth Rush</option>
                   <option value="static">Static Flick Targets</option>
